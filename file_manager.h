@@ -5,6 +5,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#include <stdexcept>
 using namespace std;
 
 vector<string> readInputFile(const string& filename)
@@ -18,24 +19,73 @@ vector<string> readInputFile(const string& filename)
         throw runtime_error("Error: Cannot open input file.");
     }
 
-    string line;
     string currentStatement;
 
-    while (getline(inputFile, line))
-    {
-        currentStatement += line + " ";
+    char ch;
+    bool inQuotes = false;
+    bool escaped = false;
 
-        // Check whether the statement ends with semicolon
-        if (line.find(';') != string::npos)
+    while (inputFile.get(ch))
+    {
+        // Detect escaped characters inside quotation marks
+        if (inQuotes && ch == '\\' && !escaped)
         {
+            currentStatement += ch;
+            escaped = true;
+            continue;
+        }
+
+        // Detect quotation marks
+        if (ch == '"' && !escaped)
+        {
+            inQuotes = !inQuotes;
+        }
+
+        escaped = false;
+
+        // End statement only when semicolon is outside quotes
+        if (ch == ';' && !inQuotes)
+        {
+            currentStatement += ch;
+
             statements.push_back(currentStatement);
+
             currentStatement.clear();
+        }
+        else
+        {
+            // Replace newline with a space
+            if (ch == '\n' || ch == '\r')
+            {
+                currentStatement += ' ';
+            }
+            else
+            {
+                currentStatement += ch;
+            }
         }
     }
 
     inputFile.close();
 
+    // Check for incomplete statements
+    if (inQuotes)
+    {
+        throw runtime_error("Error: Unclosed quotation marks.");
+    }
+
+    if (!currentStatement.empty())
+    {
+        // Ignore whitespace-only remaining content
+        if (currentStatement.find_first_not_of(" \t\r\n") != string::npos)
+        {
+            throw runtime_error(
+                "Error: Missing semicolon at the end of a statement."
+            );
+        }
+    }
+
     return statements;
 }
 
-#endif // FILE_MANAGER_H
+#endif
