@@ -54,12 +54,12 @@ vector<string> readInputFile(const string& filename)
         }
         else
         {
-            // Replace newline with a space
-            if (ch == '\n' || ch == '\r')
+            // Preserve newline characters
+            if (ch == '\n')
             {
-                currentStatement += ' ';
+                currentStatement += '\n';
             }
-            else
+            else if (ch != '\r')
             {
                 currentStatement += ch;
             }
