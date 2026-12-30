@@ -1,3 +1,21 @@
+// *********************************************************
+// Program: TT7L_G07_main.cpp
+// Course: CCP6114 Programming Fundamentals
+// Lecture Class: TC2L
+// Tutorial Class: TT7L
+// Trimester: 2630
+// Member_1: 262UC251J7| Brandon Tee Jun Wei | brandontee517@gmail.com | 017-766 6079
+// Member_2: 262UC251NP| Hana Qaisara Binti Khairul Azwar | hanaq0608@gmail.com | 016-208 4487
+// Member_3: 262UC2526C| Nurin Humaira Binti Mohd Fisal | nurinhumaira22007@gmail.com | 016-226 3611
+// Member_4: 262UC253FW| Riona Loo Wen Wen | looriona@gmail.com | 018-261 9497
+// *********************************************************
+// Task Distribution
+// Member_1: Main program development, program flow, overall testing and documentation.
+// Member_2: Command processing, command identification, argument parsing and syntax validation.
+// Member_3: File input/output management, statement reading and CSV file generation.
+// Member_4: Marksheet management, student record insertion and data validation
+// *********************************************************
+
 
 #include <iostream>
 #include <vector>
@@ -12,23 +30,16 @@
 
 using namespace std;
 
-int main(int argc, char* argv[])
+int main()
 {
     try
     {
-        // Step 1: Check command line arguments
-        if (argc != 2)
-        {
-            cout << "Usage: interpreter <input_file>" << endl;
-            return 1;
-        }
+        const string inputFilename = "markbooks//fileInput.ms";
 
-        string inputFilename = argv[1];
-
-        // Step 2: Read statements from input file
+        // Read statements from input file
         vector<string> statements = readInputFile(inputFilename);
 
-        // Step 3: Initialize program data
+        // Initialize program data
         vector<Marksheet> marksheets;
 
         string outputFilename;
@@ -38,14 +49,11 @@ int main(int argc, char* argv[])
         vector<Markbook> markbooks;
 
         Markbook defaultMarkbook;
-        defaultMarkbook.name = inputFilename;
+        defaultMarkbook.name = "C://" + inputFilename;
 
         markbooks.push_back(defaultMarkbook);
 
-        cout << "===== Student Marksheet Interpreter ====="
-             << endl << endl;
-
-        // Step 4: Process each statement
+        // Process each statement
         for (size_t i = 0; i < statements.size(); i++)
         {
             string statement = statements[i];
@@ -54,6 +62,21 @@ int main(int argc, char* argv[])
 
             // Display original command
             cout << "> " << trim(statement) << endl;
+
+            // Save command if output file has already been created
+            // CREATE FILE is handled separately below
+            if (outputFileCreated && type != CommandType::CREATE_FILE)
+            {
+                string error;
+
+                if (!writeOutputToFile(
+                        "> " + trim(statement),
+                        outputFilename,
+                        error))
+                {
+                    cout << "Error: " << error << endl;
+                }
+            }
 
             // CREATE FILE
             if (type == CommandType::CREATE_FILE)
@@ -67,6 +90,15 @@ int main(int argc, char* argv[])
                     {
                         outputFilename = filename;
                         outputFileCreated = true;
+
+                        // Save CREATE FILE command
+                        if (!writeOutputToFile(
+                                "> " + trim(statement),
+                                outputFilename,
+                                error))
+                        {
+                            cout << "Error: " << error << endl;
+                        }
                     }
                     else
                     {
@@ -85,6 +117,19 @@ int main(int argc, char* argv[])
                 for (size_t j = 0; j < markbooks.size(); j++)
                 {
                     cout << markbooks[j].name << endl;
+
+                    if (outputFileCreated)
+                    {
+                        string error;
+
+                        if (!writeOutputToFile(
+                                markbooks[j].name,
+                                outputFilename,
+                                error))
+                        {
+                            cout << "Error: " << error << endl;
+                        }
+                    }
                 }
             }
 
@@ -94,6 +139,19 @@ int main(int argc, char* argv[])
                 for (size_t j = 0; j < marksheets.size(); j++)
                 {
                     cout << marksheets[j].name << endl;
+
+                    if (outputFileCreated)
+                    {
+                        string error;
+
+                        if (!writeOutputToFile(
+                                marksheets[j].name,
+                                outputFilename,
+                                error))
+                        {
+                            cout << "Error: " << error << endl;
+                        }
+                    }
                 }
             }
 
@@ -143,44 +201,49 @@ int main(int argc, char* argv[])
 
                 if (parsePrint(statement, marksheetName, error))
                 {
-                    if (printMarksheet(marksheets, marksheetName, error))
+                    // Check whether CREATE FILE was executed
+                    if (!outputFileCreated)
                     {
-                        if (outputFileCreated)
+                        cout << "Error: Output file has not been created."
+                             << endl;
+                        continue;
+                    }
+
+                    bool found = false;
+
+                    for (size_t j = 0; j < marksheets.size(); j++)
+                    {
+                        if (marksheets[j].name == marksheetName)
                         {
-                            bool found = false;
+                            found = true;
 
-                            for (size_t j = 0; j < marksheets.size(); j++)
+                            // Display marksheet on screen
+                            if (printMarksheet(
+                                    marksheets,
+                                    marksheetName,
+                                    error))
                             {
-                                if (marksheets[j].name == marksheetName)
+                                // Save CSV data into output file
+                                if (!writeMarksheetToFile(
+                                        marksheets[j],
+                                        outputFilename,
+                                        error))
                                 {
-                                    found = true;
-
-                                    if (!writeMarksheetToFile(
-                                            marksheets[j],
-                                            outputFilename,
-                                            error))
-                                    {
-                                        cout << "Error: " << error << endl;
-                                    }
-
-                                    break;
+                                    cout << "Error: " << error << endl;
                                 }
                             }
-
-                            if (!found)
+                            else
                             {
-                                cout << "Error: Marksheet not found." << endl;
+                                cout << "Error: " << error << endl;
                             }
-                        }
-                        else
-                        {
-                            cout << "Error: Output file has not been created."
-                                 << endl;
+
+                            break;
                         }
                     }
-                    else
+
+                    if (!found)
                     {
-                        cout << "Error: " << error << endl;
+                        cout << "Error: Marksheet not found." << endl;
                     }
                 }
                 else
@@ -198,3 +261,4 @@ int main(int argc, char* argv[])
 
     return 0;
 }
+
